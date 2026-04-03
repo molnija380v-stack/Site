@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Выплаты{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-cash"></i> Выплаты</h1>
+    <a href="{{ url_for('payments_make') }}" class="btn btn-success">
+        <i class="bi bi-plus-circle"></i> Новая выплата
+    </a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {% if payments %}
+        <div class="table-responsive">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Сотрудник</th>
+                        <th>Сумма</th>
+                        <th>Способ</th>
+                        <th>Комментарий</th>
+                        <th>Кто выдал</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in payments %}
+                    <tr>
+                        <td>{{ p.date.strftime('%d.%m.%Y') }}</td>
+                        <td><strong>{{ p.employee_name }}</strong></td>
+                        <td><strong class="text-success">{{ "%.2f"|format(p.amount) }} ₽</strong></td>
+                        <td>{{ p.payment_method or '-' }}</td>
+                        <td>{{ p.comment or '-' }}</td>
+                        <td>{{ p.user_display }}</td>
+                        <td>
+                            <a href="{{ url_for('payment_edit', payment_id=p.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ p.id }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            
+                            <!-- Модальное окно подтверждения удаления -->
+                            <div class="modal fade" id="deleteModal{{ p.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Подтверждение удаления</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Удалить запись о выплате {{ "%.2f"|format(p.amount) }} ₽ сотруднику {{ p.employee_name }} от {{ p.date.strftime('%d.%m.%Y') }}?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                            <form action="{{ url_for('payment_delete', payment_id=p.id) }}" method="POST" style="display: inline;">
+                                                <button type="submit" class="btn btn-danger">Удалить</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr class="table-secondary">
+                        <th colspan="3" class="text-end">Итого:</th>
+                        <th>
+                            {% set total = namespace(value=0) %}
+                            {% for p in payments %}
+                                {% set total.value = total.value + p.amount %}
+                            {% endfor %}
+                            {{ "%.2f"|format(total.value) }} ₽
+                        </th>
+                        <th colspan="4"></th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <i class="bi bi-info-circle"></i> Выплат пока нет. 
+            <a href="{{ url_for('payments_make') }}">Сделать первую выплату</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Отчёт за произвольный период</h1>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-body">
+                    <form method="GET" action="{{ url_for('reports_period') }}">
+                        <div class="mb-3">
+                            <label for="start_date" class="form-label">Начало периода</label>
+                            <input type="date" class="form-control" id="start_date" name="start_date" 
+                                   value="{{ request.args.get('start_date', '') }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="end_date" class="form-label">Конец периода</label>
+                            <input type="date" class="form-control" id="end_date" name="end_date" 
+                                   value="{{ request.args.get('end_date', '') }}" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Сформировать отчёт</button>
+                        <a href="{{ url_for('reports_index') }}" class="btn btn-outline-secondary">Отмена</a>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Быстрый выбор</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('reports_period', start_date=now().replace(day=1).strftime('%Y-%m-%d'), end_date=now().strftime('%Y-%m-%d')) }}" 
+                           class="btn btn-outline-primary">Текущий месяц</a>
+                        <a href="{{ url_for('reports_period', start_date=(now().replace(day=1) - timedelta(days=1)).replace(day=1).strftime('%Y-%m-%d'), end_date=(now().replace(day=1) - timedelta(days=1)).strftime('%Y-%m-%d')) }}" 
+                           class="btn btn-outline-primary">Прошлый месяц</a>
+                        <a href="{{ url_for('reports_period', start_date=now().strftime('%Y-01-01'), end_date=now().strftime('%Y-%m-%d')) }}" 
+                           class="btn btn-outline-primary">С начала года</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Функция для получения текущей даты в Jinja2 (добавь в контекст)
+    function now() {
+        return new Date();
+    }
+</script>
+{% endblock %}

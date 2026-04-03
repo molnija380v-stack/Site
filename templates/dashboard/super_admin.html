@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}Панель супер-админа{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-shield-shaded"></i> Панель супер-админа</h1>
+</div>
+
+<!-- Статистика -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <h5 class="card-title">Сотрудники</h5>
+                <h2>{{ stats.employees }}</h2>
+                <small>активных</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h5 class="card-title">Операции</h5>
+                <h2>{{ stats.operations }}</h2>
+                <small>типов</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h5 class="card-title">Пользователи</h5>
+                <h2>{{ stats.users }}</h2>
+                <small>в системе</small>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h5 class="card-title">Выплаты всего</h5>
+                <h2>{{ "%.2f"|format(stats.total_payments) }} ₽</h2>
+                <small>за всё время</small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Последние операции -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-clock-history"></i> Последние операции
+            </div>
+            <div class="card-body">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Сотрудник</th>
+                            <th>Операция</th>
+                            <th>Кол-во</th>
+                            <th>Сумма</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for op in recent_ops %}
+                        <tr>
+                            <td>{{ op.work_date.strftime('%d.%m.%Y') }}</td>
+                            <td>{{ op.employee.name }}</td>
+                            <td>
+                                {% if op.is_hourly %}
+                                    ⏰ Почасовая
+                                {% else %}
+                                    ⚙️ {{ op.operation.name }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if op.is_hourly %}
+                                    {{ op.hourly_hours }} ч
+                                {% else %}
+                                    {{ op.quantity }}
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if op.is_hourly %}
+                                    {{ "%.2f"|format(op.hourly_hours * op.employee.hourly_rate) }} ₽
+                                {% else %}
+                                    {{ "%.2f"|format(op.quantity * op.operation.cost) }} ₽
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Быстрые действия -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-lightning"></i> Быстрые действия
+            </div>
+            <div class="card-body">
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('employees_add') }}" class="btn btn-outline-primary">
+                        <i class="bi bi-person-plus"></i> Добавить сотрудника
+                    </a>
+                    <a href="{{ url_for('operations_add') }}" class="btn btn-outline-success">
+                        <i class="bi bi-plus-circle"></i> Добавить операцию
+                    </a>
+                    <a href="{{ url_for('work_enter') }}" class="btn btn-outline-info">
+                        <i class="bi bi-pencil"></i> Внести работу
+                    </a>
+                    <a href="{{ url_for('payments_make') }}" class="btn btn-outline-warning">
+                        <i class="bi bi-cash"></i> Выплатить зарплату
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

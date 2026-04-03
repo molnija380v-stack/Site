@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт по операциям{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Отчёт по операциям</h1>
+    
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-gear"></i> Сдельные работы</h5>
+                </div>
+                <div class="card-body">
+                    {% if operations %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Операция</th>
+                                    <th>Ставка</th>
+                                    <th>Кол-во выполнений</th>
+                                    <th>Общий объём</th>
+                                    <th>Общая сумма</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for op in operations %}
+                                <tr>
+                                    <td>{{ op.name }}</td>
+                                    <td>{{ "%.2f"|format(op.cost) }} ₽</td>
+                                    <td>{{ op.count or 0 }}</td>
+                                    <td>{{ op.total_quantity or 0 }}</td>
+                                    <td><strong>{{ "%.2f"|format(op.total_amount or 0) }} ₽</strong></td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-secondary">
+                                    <th colspan="4">Итого:</th>
+                                    <th>
+                                        {% set total = 0 %}
+                                        {% for op in operations %}
+                                            {% set total = total + (op.total_amount or 0) %}
+                                        {% endfor %}
+                                        {{ "%.2f"|format(total) }} ₽
+                                    </th>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Нет данных по сдельным работам
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-clock"></i> Почасовая работа</h5>
+                </div>
+                <div class="card-body">
+                    {% if hourly and (hourly.total_hours or hourly.total_amount) %}
+                    <div class="row text-center">
+                        <div class="col-md-6">
+                            <div class="border-end">
+                                <h6 class="text-muted">Всего часов</h6>
+                                <h3>{{ "%.1f"|format(hourly.total_hours or 0) }} ч</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Начислено</h6>
+                            <h3 class="text-success">{{ "%.2f"|format(hourly.total_amount or 0) }} ₽</h3>
+                        </div>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> Нет данных по почасовой работе
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <a href="{{ url_for('reports_index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Назад к отчётам
+        </a>
+    </div>
+</div>
+{% endblock %}

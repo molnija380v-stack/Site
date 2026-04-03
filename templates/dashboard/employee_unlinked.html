@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Аккаунт не привязан{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-warning">
+                <h4 class="mb-0"><i class="bi bi-exclamation-triangle"></i> Аккаунт не привязан</h4>
+            </div>
+            <div class="card-body text-center">
+                <p>Ваш аккаунт не привязан к сотруднику.</p>
+                <p>Обратитесь к администратору и сообщите этот Telegram ID:</p>
+                <div class="alert alert-info">
+                    <h3>{{ user.telegram_id }}</h3>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-primary">
+                    <i class="bi bi-box-arrow-right"></i> Выйти
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}Премии и штрафы{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-gift"></i> Премии и штрафы</h1>
+        <a href="{{ url_for('bonus_add') }}" class="btn btn-success">
+            <i class="bi bi-plus-circle"></i> Добавить
+        </a>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Дата</th>
+                        <th>Сотрудник</th>
+                        <th>Тип</th>
+                        <th>Сумма</th>
+                        <th>Причина</th>
+                        <th>Комментарий</th>
+                        <th>Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bonus in bonuses %}
+                    <tr>
+                        <td>{{ bonus.date.strftime('%d.%m.%Y') }}</td>
+                        <td>{{ bonus.employee.name }}</td>
+                        <td>
+                            {% if bonus.bonus_type == 'BONUS' or bonus.bonus_type == 'bonus' %}
+                                <span class="badge bg-success">Премия</span>
+                            {% elif bonus.bonus_type.value == 'penalty' %}
+                                <span class="badge bg-danger">Штраф</span>
+                            {% else %}
+                                <span class="badge bg-primary">Корректировка</span>
+                            {% endif %}
+                        </td>
+                        <td class="{% if bonus.amount > 0 %}text-success{% else %}text-danger{% endif %}">
+                            <strong>{{ "%.2f"|format(bonus.amount) }} ₽</strong>
+                        </td>
+                        <td>{{ bonus.reason }}</td>
+                        <td>{{ bonus.comment or '-' }}</td>
+                        <td>
+                            <a href="{{ url_for('bonus_edit', bonus_id=bonus.id) }}" class="btn btn-sm btn-warning">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button type="button" class="btn btn-sm btn-danger" data-bs-toggle="modal" data-bs-target="#deleteModal{{ bonus.id }}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                            
+                            <!-- Модальное окно удаления -->
+                            <div class="modal fade" id="deleteModal{{ bonus.id }}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h5 class="modal-title">Подтверждение удаления</h5>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            Удалить запись для {{ bonus.employee.name }} на сумму {{ "%.2f"|format(bonus.amount) }} ₽?
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                                            <form action="{{ url_for('bonus_delete', bonus_id=bonus.id) }}" method="POST">
+                                                <button type="submit" class="btn btn-danger">Удалить</button>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center">Нет записей</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

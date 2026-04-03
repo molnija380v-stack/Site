@@ -1,0 +1,234 @@
+{% extends "base.html" %}
+
+{% block title %}Календарь сотрудников{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar-day {
+        cursor: pointer;
+        height: 80px;
+        vertical-align: middle;
+        transition: all 0.2s;
+    }
+    .calendar-day:hover {
+        background-color: #e9ecef !important;
+        transform: scale(1.02);
+    }
+    .calendar-day.table-success {
+        background-color: #d4edda !important;
+        font-weight: bold;
+    }
+    .employee-badge {
+        font-size: 0.7rem;
+        padding: 2px 4px;
+        margin: 1px;
+        display: inline-block;
+        border-radius: 3px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-calendar"></i> Календарь сотрудников</h1>
+    <div>
+        <span class="badge bg-primary fs-6">{{ master.name }}</span>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <button class="btn btn-light btn-sm" onclick="changeMonth(-1)">← Пред.</button>
+                    <h4 class="mb-0" id="monthDisplay">{{ month_names[month-1] }} {{ year }}</h4>
+                    <button class="btn btn-light btn-sm" onclick="changeMonth(1)">След. →</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered text-center">
+                    <thead>
+                        <tr>
+                            <th>Пн</th>
+                            <th>Вт</th>
+                            <th>Ср</th>
+                            <th>Чт</th>
+                            <th>Пт</th>
+                            <th>Сб</th>
+                            <th>Вс</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calendarBody">
+                        <tr>
+                            <td colspan="7" class="text-center">Загрузка...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Детали дня</h5>
+            </div>
+            <div class="card-body" id="dayDetails">
+                <p class="text-muted">Выберите дату в календаре</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentYear = {{ year }};
+    let currentMonth = {{ month }};
+    const monthNames = {{ month_names|tojson }};
+    
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCalendar();
+    });
+    
+    function changeMonth(delta) {
+        currentMonth = currentMonth + delta;
+        if (currentMonth < 1) {
+            currentMonth = 12;
+            currentYear = currentYear - 1;
+        } else if (currentMonth > 12) {
+            currentMonth = 1;
+            currentYear = currentYear + 1;
+        }
+        
+        document.getElementById('monthDisplay').textContent = monthNames[currentMonth-1] + ' ' + currentYear;
+        loadCalendar();
+    }
+    
+    function loadCalendar() {
+        fetch('/api/calendar/' + currentYear + '/' + currentMonth)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    renderCalendar(data.days);
+                } else {
+                    console.error('Ошибка загрузки данных');
+                }
+            })
+            .catch(error => {
+                console.error('Ошибка:', error);
+            });
+    }
+    
+    function renderCalendar(daysData) {
+        const firstDay = new Date(currentYear, currentMonth - 1, 1);
+        const lastDay = new Date(currentYear, currentMonth, 0);
+        
+        let firstDayIndex = firstDay.getDay();
+        if (firstDayIndex === 0) {
+            firstDayIndex = 6;
+        } else {
+            firstDayIndex = firstDayIndex - 1;
+        }
+        
+        const daysInMonth = lastDay.getDate();
+        let html = '';
+        let day = 1;
+        
+        for (let i = 0; i < 6; i++) {
+            html += '<tr>';
+            
+            for (let j = 0; j < 7; j++) {
+                if (i === 0 && j < firstDayIndex) {
+                    html += '<td></td>';
+                } else if (day > daysInMonth) {
+                    html += '<td></td>';
+                } else {
+                    const monthStr = currentMonth < 10 ? '0' + currentMonth : '' + currentMonth;
+                    const dayStr = day < 10 ? '0' + day : '' + day;
+                    const dateStr = currentYear + '-' + monthStr + '-' + dayStr;
+                    
+                    let cellClass = 'calendar-day';
+                    let workInfo = '';
+                    
+                    if (daysData && daysData[dateStr]) {
+                        cellClass += ' table-success';
+                        workInfo = '<br><small>' + daysData[dateStr].count + ' оп.</small>';
+                        
+                        // Если есть информация по сотрудникам, покажем иконку
+                        if (daysData[dateStr].employees) {
+                            workInfo += ' 👥';
+                        }
+                    }
+                    
+                    html += '<td class="' + cellClass + '" onclick="showDayDetails(\'' + dateStr + '\')">' +
+                            '<strong>' + day + '</strong>' + workInfo +
+                            '</td>';
+                    
+                    day++;
+                }
+            }
+            
+            html += '</tr>';
+            
+            if (day > daysInMonth) {
+                break;
+            }
+        }
+        
+        document.getElementById('calendarBody').innerHTML = html;
+    }
+    
+    function showDayDetails(dateStr) {
+        const detailsDiv = document.getElementById('dayDetails');
+        detailsDiv.innerHTML = '<p class="text-center">Загрузка...</p>';
+        
+        fetch('/api/calendar/day/' + dateStr)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    let html = '<h5 class="text-center">' + formatDate(dateStr) + '</h5>';
+                    html += '<h3 class="text-center text-success">' + data.total_amount.toFixed(2) + ' ₽</h3>';
+                    html += '<p class="text-center">Сотрудников: ' + data.total_employees + '</p>';
+                    html += '<hr>';
+                    
+                    if (data.employees && data.employees.length > 0) {
+                        for (let emp of data.employees) {
+                            html += '<div class="card mt-2">';
+                            html += '<div class="card-header py-1 bg-light">';
+                            html += '<strong>' + emp.name + '</strong> - ' + emp.total.toFixed(2) + ' ₽';
+                            html += '</div>';
+                            
+                            if (emp.operations && emp.operations.length > 0) {
+                                html += '<div class="card-body py-1">';
+                                for (let op of emp.operations) {
+                                    if (op.type === 'hourly') {
+                                        html += '<div>⏰ ' + op.hours + ' ч = ' + op.amount.toFixed(2) + ' ₽</div>';
+                                    } else {
+                                        html += '<div>⚙️ ' + op.name + ' x' + op.quantity + ' = ' + op.amount.toFixed(2) + ' ₽</div>';
+                                    }
+                                }
+                                html += '</div>';
+                            }
+                            
+                            html += '</div>';
+                        }
+                    } else {
+                        html += '<p class="text-muted text-center">Нет операций за этот день</p>';
+                    }
+                    
+                    detailsDiv.innerHTML = html;
+                } else {
+                    detailsDiv.innerHTML = '<p class="text-danger">Ошибка загрузки</p>';
+                }
+            })
+            .catch(error => {
+                detailsDiv.innerHTML = '<p class="text-danger">Ошибка соединения</p>';
+            });
+    }
+    
+    function formatDate(dateStr) {
+        const parts = dateStr.split('-');
+        return parts[2] + '.' + parts[1] + '.' + parts[0];
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт по сотрудникам{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Отчёт по сотрудникам</h1>
+    
+    <!-- Общая статистика -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Всего заработано</h5>
+                    <p class="card-text display-6">{{ total_earned|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Всего выплачено</h5>
+                    <p class="card-text display-6">{{ total_paid|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">Общий долг</h5>
+                    <p class="card-text display-6">{{ total_balance|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Таблица сотрудников -->
+    <div class="card">
+        <div class="card-header">
+            <h5>Сотрудники</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-hover">
+                <thead>
+                    <tr>
+                        <th>Сотрудник</th>
+                        <th>Должность</th>
+                        <th>Заработано</th>
+                        <th>Выплачено</th>
+                        <th>Баланс</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in report_data %}
+                    <tr>
+                        <td>{{ item.employee.name }}</td>
+                        <td>{{ item.employee.position or '—' }}</td>
+                        <td class="text-success">{{ item.earned|round|int }} ₽</td>
+                        <td class="text-danger">{{ item.paid|round|int }} ₽</td>
+                        <td class="{% if item.balance > 0 %}text-success{% else %}text-danger{% endif %}">
+                            <strong>{{ item.balance|round|int }} ₽</strong>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <div class="mt-3">
+        <a href="{{ url_for('reports_index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Назад к отчётам
+        </a>
+    </div>
+</div>
+<div class="mt-3 d-flex justify-content-between">
+    <a href="{{ url_for('reports_index') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Назад
+    </a>
+    <a href="{{ url_for('export_employees') }}" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel"></i> Экспорт в Excel
+    </a>
+</div>
+{% endblock %}

@@ -1,0 +1,7 @@
+PassengerEnabled On
+PassengerAppRoot /home/es643376/salary_deploy
+PassengerPython /home/es643376/venv/bin/python3
+
+RewriteEngine On
+RewriteCond %{REQUEST_URI} !^/static/
+RewriteRule ^(.*)$ /app.py/$1 [QSA,L]

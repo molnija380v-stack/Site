@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}Детали периода {{ period_key }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>
+            <i class="bi bi-calendar-month"></i> 
+            Период: {{ period_key }}
+            <small class="text-muted fs-6">{{ start_date.strftime('%d.%m.%Y') }} - {{ end_date.strftime('%d.%m.%Y') }}</small>
+        </h1>
+        <div>
+            <a href="{{ url_for('export_payments_period', period_key=period_key) }}" 
+            class="btn btn-success me-2">
+                <i class="bi bi-file-earmark-excel"></i> Скачать Excel
+            </a>
+            <a href="{{ url_for('payments_history') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left"></i> К истории
+            </a>
+        </div>
+    </div>
+    
+    <!-- Общая статистика -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Выплачено всего</h5>
+                    <h2>{{ "%.2f"|format(total) }} ₽</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Сотрудников</h5>
+                    <h2>{{ employees|length }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h5 class="card-title">Выплат</h5>
+                    <h2>
+                        {% set total_payments = 0 %}
+                        {% for emp in employees %}
+                            {% set total_payments = total_payments + emp.payments|length %}
+                        {% endfor %}
+                        {{ total_payments }}
+                    </h2>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Детали по сотрудникам -->
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Детализация по сотрудникам</h5>
+        </div>
+        <div class="card-body">
+            {% for emp in employees %}
+            <div class="card mb-3">
+                <div class="card-header bg-light">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0">
+                            <i class="bi bi-person-circle"></i> {{ emp.name }}
+                        </h6>
+                        <span class="badge bg-success fs-6">{{ "%.2f"|format(emp.total) }} ₽</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Сумма</th>
+                                    <th>Способ</th>
+                                    <th>Комментарий</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for payment in emp.payments %}
+                                <tr>
+                                    <td>{{ payment.date.strftime('%d.%m.%Y') }}</td>
+                                    <td class="text-success">{{ "%.2f"|format(payment.amount) }} ₽</td>
+                                    <td>
+                                        {% if payment.method == 'cash' %}
+                                            <span class="badge bg-info">Наличные</span>
+                                        {% elif payment.method == 'card' %}
+                                            <span class="badge bg-primary">Карта</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Перевод</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ payment.comment or '-' }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> Нет выплат за этот период
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

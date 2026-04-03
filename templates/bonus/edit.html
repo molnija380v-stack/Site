@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Редактирование{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Редактирование записи</h1>
+    
+    <div class="card">
+        <div class="card-body">
+            <form method="POST">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="employee_id" class="form-label">Сотрудник</label>
+                        <select class="form-select" id="employee_id" name="employee_id" required>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}" {% if emp.id == bonus.employee_id %}selected{% endif %}>
+                                {{ emp.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="date" class="form-label">Дата</label>
+                        <input type="date" class="form-control" id="date" name="date" 
+                               value="{{ bonus.date.strftime('%Y-%m-%d') }}" required>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4 mb-3">
+                        <label class="form-label">Тип</label>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="bonus_type" id="type_bonus" value="bonus"
+                                   {% if bonus.bonus_type.value == 'bonus' %}checked{% endif %}>
+                            <label class="form-check-label text-success" for="type_bonus">
+                                Премия
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="bonus_type" id="type_penalty" value="penalty"
+                                   {% if bonus.bonus_type.value == 'penalty' %}checked{% endif %}>
+                            <label class="form-check-label text-danger" for="type_penalty">
+                                Штраф
+                            </label>
+                        </div>
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="bonus_type" id="type_adjustment" value="adjustment"
+                                   {% if bonus.bonus_type.value == 'adjustment' %}checked{% endif %}>
+                            <label class="form-check-label text-primary" for="type_adjustment">
+                                Корректировка
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label for="amount" class="form-label">Сумма</label>
+                        <input type="number" step="0.01" class="form-control" id="amount" name="amount" 
+                               value="{{ bonus.amount|abs }}" required>
+                        <small class="text-muted">Введите положительную сумму</small>
+                    </div>
+                    
+                    <div class="col-md-4 mb-3">
+                        <label for="reason" class="form-label">Причина</label>
+                        <input type="text" class="form-control" id="reason" name="reason" value="{{ bonus.reason }}" required>
+                    </div>
+                </div>
+                
+                <div class="mb-3">
+                    <label for="comment" class="form-label">Комментарий</label>
+                    <textarea class="form-control" id="comment" name="comment" rows="2">{{ bonus.comment or '' }}</textarea>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Сохранить</button>
+                <a href="{{ url_for('bonus_list') }}" class="btn btn-secondary">Отмена</a>
+            </form>
+        </div>
+    </div>
+</div>
+<div class="form-check">
+    <input class="form-check-input" type="radio" name="bonus_type" id="type_bonus" value="BONUS"
+           {% if bonus.bonus_type == 'BONUS' or bonus.bonus_type == 'bonus' %}
+    <label class="form-check-label text-success" for="type_bonus">
+        Премия
+    </label>
+</div>
+<div class="form-check">
+    <input class="form-check-input" type="radio" name="bonus_type" id="type_penalty" value="PENALTY"
+           {% if bonus.bonus_type.value == 'PENALTY' %}checked{% endif %}>
+    <label class="form-check-label text-danger" for="type_penalty">
+        Штраф
+    </label>
+</div>
+<div class="form-check">
+    <input class="form-check-input" type="radio" name="bonus_type" id="type_adjustment" value="ADJUSTMENT"
+           {% if bonus.bonus_type.value == 'ADJUSTMENT' %}checked{% endif %}>
+    <label class="form-check-label text-primary" for="type_adjustment">
+        Корректировка
+    </label>
+</div>
+{% endblock %}

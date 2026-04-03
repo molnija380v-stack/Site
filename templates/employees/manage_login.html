@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Управление доступом сотрудников{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-key"></i> Управление доступом сотрудников</h1>
+        <a href="{{ url_for('employees_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> К списку сотрудников
+        </a>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Список сотрудников</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>ФИО</th>
+                            <th>Должность</th>
+                            <th>Логин</th>
+                            <th>Статус</th>
+                            <th>Мастер</th>
+                            <th>Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for emp in employees %}
+                        <tr>
+                            <td>{{ emp.id }}</td>
+                            <td>
+                                <strong>{{ emp.name }}</strong>
+                                {% if emp.telegram_id %}
+                                    <span class="badge bg-info" title="Telegram ID">📱</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ emp.position or '-' }}</td>
+                            <td>
+                                {% if emp.login %}
+                                    <span class="badge bg-success">{{ emp.login }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">не задан</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if emp.password_hash %}
+                                    <span class="badge bg-success">✅ пароль есть</span>
+                                {% else %}
+                                    <span class="badge bg-warning">⚠️ пароля нет</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if emp.master_id %}
+                                    {% set master = employees|selectattr('id', 'equalto', emp.master_id)|first %}
+                                    {{ master.name if master else 'Неизвестно' }}
+                                {% else %}
+                                    <span class="text-muted">нет</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <!-- Кнопка для установки логина -->
+                                <button class="btn btn-sm btn-primary" onclick="setLogin({{ emp.id }}, '{{ emp.name }}')">
+                                    <i class="bi bi-person-badge"></i> Логин
+                                </button>
+                                
+                                <!-- Кнопка для установки пароля -->
+                                <button class="btn btn-sm btn-warning" onclick="setPassword({{ emp.id }}, '{{ emp.name }}')">
+                                    <i class="bi bi-key"></i> Пароль
+                                </button>
+                                
+                                <!-- Кнопка для назначения мастера -->
+                                <button class="btn btn-sm btn-info" onclick="setMaster({{ emp.id }}, '{{ emp.name }}')">
+                                    <i class="bi bi-person-up"></i> Мастер
+                                </button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для установки логина -->
+<div class="modal fade" id="loginModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Установка логина</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('employee_set_login') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="employee_id" id="login_employee_id">
+                    <p>Сотрудник: <strong id="login_employee_name"></strong></p>
+                    <div class="mb-3">
+                        <label for="login" class="form-label">Логин</label>
+                        <input type="text" class="form-control" id="login" name="login" required>
+                        <small class="text-muted">Можно использовать табельный номер, email или просто имя</small>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для установки пароля -->
+<div class="modal fade" id="passwordModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Установка пароля</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('employee_set_password') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="employee_id" id="password_employee_id">
+                    <p>Сотрудник: <strong id="password_employee_name"></strong></p>
+                    <div class="mb-3">
+                        <label for="password" class="form-label">Пароль</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="password_confirm" class="form-label">Подтверждение</label>
+                        <input type="password" class="form-control" id="password_confirm" name="password_confirm" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно для назначения мастера -->
+<div class="modal fade" id="masterModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Назначение мастера</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('employee_set_master') }}">
+                <div class="modal-body">
+                    <input type="hidden" name="employee_id" id="master_employee_id">
+                    <p>Сотрудник: <strong id="master_employee_name"></strong></p>
+                    <div class="mb-3">
+                        <label for="master_id" class="form-label">Выберите мастера</label>
+                        <select class="form-select" id="master_id" name="master_id">
+                            <option value="">-- Без мастера --</option>
+                            {% for emp in employees %}
+                                <option value="{{ emp.id }}">{{ emp.name }} ({{ emp.position or 'сотрудник' }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Отмена</button>
+                    <button type="submit" class="btn btn-primary">Сохранить</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Функции для открытия модальных окон
+function setLogin(id, name) {
+    document.getElementById('login_employee_id').value = id;
+    document.getElementById('login_employee_name').textContent = name;
+    new bootstrap.Modal(document.getElementById('loginModal')).show();
+}
+
+function setPassword(id, name) {
+    document.getElementById('password_employee_id').value = id;
+    document.getElementById('password_employee_name').textContent = name;
+    new bootstrap.Modal(document.getElementById('passwordModal')).show();
+}
+
+function setMaster(id, name) {
+    document.getElementById('master_employee_id').value = id;
+    document.getElementById('master_employee_name').textContent = name;
+    new bootstrap.Modal(document.getElementById('masterModal')).show();
+}
+</script>
+{% endblock %}

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}Вход в систему{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5">
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white py-3">
+                    <h4 class="mb-0 text-center">
+                        <i class="bi bi-box-arrow-in-right"></i> Вход в систему
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    {% if error %}
+                    <div class="alert alert-danger">{{ error }}</div>
+                    {% endif %}
+                    
+                    <!-- Навигационные вкладки -->
+                    <ul class="nav nav-tabs mb-4" id="loginTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button" role="tab">
+                                👑 Администратор
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="employee-tab" data-bs-toggle="tab" data-bs-target="#employee" type="button" role="tab">
+                                👤 Сотрудник
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <!-- Содержимое вкладок -->
+                    <div class="tab-content" id="loginTabsContent">
+                        <!-- Вкладка для администраторов -->
+                        <div class="tab-pane fade show active" id="admin" role="tabpanel">
+                            <form method="POST" action="{{ url_for('login') }}">
+                                <div class="mb-3">
+                                    <label for="login_admin" class="form-label">Логин</label>
+                                    <input type="text" class="form-control" id="login_admin" name="login" value="admin" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password_admin" class="form-label">Пароль</label>
+                                    <input type="password" class="form-control" id="password_admin" name="password" value="admin123" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary w-100 py-2">
+                                    <i class="bi bi-box-arrow-in-right"></i> Войти как администратор
+                                </button>
+                            </form>
+                        </div>
+                        
+                        <!-- Вкладка для сотрудников -->
+                        <div class="tab-pane fade" id="employee" role="tabpanel">
+                            <form method="POST" action="{{ url_for('login_employee') }}">
+                                <div class="mb-3">
+                                    <label for="login_employee" class="form-label">Логин</label>
+                                    <input type="text" class="form-control" id="login_employee" name="login" placeholder="Введите логин" required>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="password_employee" class="form-label">Пароль</label>
+                                    <input type="password" class="form-control" id="password_employee" name="password" placeholder="Введите пароль" required>
+                                </div>
+                                <button type="submit" class="btn btn-success w-100 py-2">
+                                    <i class="bi bi-box-arrow-in-right"></i> Войти как сотрудник
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    
+                    <hr class="my-4">
+                    
+                    <div class="alert alert-info mb-0">
+                        <small>
+                            <i class="bi bi-info-circle"></i>
+                            <strong>Важные данные. Незабудь поблагодарить Константина</strong><br>
+                            👑 Админ: Для управления обратись к руководству <br>
+                            👤 Сотрудник: логин и пароль выдаёт администратор
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

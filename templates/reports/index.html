@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% set month_names = ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                      'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'] %}
+                      
+{% block content %}
+<div class="container mt-4">
+    <h1>Отчёты</h1>
+    
+    <!-- Выбор периода -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="GET" class="row g-3">
+                <div class="col-auto">
+                    <select name="month" class="form-select">
+                        {% for m in months %}
+                        <option value="{{ m }}" {% if m == month %}selected{% endif %}>
+                            {{ ['Январь', 'Февраль', 'Март', 'Апрель', 'Май', 'Июнь',
+                               'Июль', 'Август', 'Сентябрь', 'Октябрь', 'Ноябрь', 'Декабрь'][m-1] }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <select name="year" class="form-select">
+                        {% for y in years %}
+                        <option value="{{ y }}" {% if y == year %}selected{% endif %}>{{ y }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-auto">
+                    <button type="submit" class="btn btn-primary">Показать</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Общая статистика -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Начислено</h5>
+                    <p class="card-text display-6">{{ total_accruals|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Выплачено</h5>
+                    <p class="card-text display-6">{{ total_payments|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">Остаток</h5>
+                    <p class="card-text display-6">{{ (total_accruals - total_payments)|round|int }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">Активных сотрудников</h5>
+                    <p class="card-text display-6">{{ active_employees_count }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Детальная статистика -->
+    <div class="row">
+        <!-- По операциям -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Статистика по операциям</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Операция</th>
+                                <th>Количество</th>
+                                <th>Объём</th>
+                                <th>Сумма</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for op_name, stats in operation_stats.items() %}
+                            <tr>
+                                <td>{{ op_name }}</td>
+                                <td>{{ stats.count }}</td>
+                                <td>{{ stats.quantity }}</td>
+                                <td>{{ stats.total|round|int }} ₽</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- По сотрудникам -->
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Статистика по сотрудникам</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Сотрудник</th>
+                                <th>Работ</th>
+                                <th>Начислено</th>
+                                <th>Выплачено</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for emp in employee_stats %}
+                            <tr>
+                                <td>{{ emp.name }}</td>
+                                <td>{{ emp.work_count }}</td>
+                                <td>{{ emp.accruals|round|int }} ₽</td>
+                                <td>{{ emp.payments|round|int }} ₽</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="row mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">Отчёт за {{ month_names[month-1] }} {{ year }}</h5>
+                    <a href="{{ url_for('export_month_report', year=year, month=month) }}" class="btn btn-success">
+                        <i class="bi bi-file-earmark-excel"></i> Экспорт в Excel
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}Внесение работы{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1><i class="bi bi-pencil"></i> Внесение работы</h1>
+    
+    <div class="card">
+        <div class="card-body">
+            <form id="workForm">
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="employee_id" class="form-label">Сотрудник</label>
+                        <select class="form-select" id="employee_id" name="employee_id" required>
+                            <option value="">Выберите сотрудника</option>
+                            {% for emp in employees %}
+                            <option value="{{ emp.id }}" {% if selected_employee and selected_employee|int == emp.id %}selected{% endif %}>
+                                {{ emp.name }}
+                            </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    
+                    <div class="col-md-6 mb-3">
+                        <label for="date" class="form-label">Дата</label>
+                        <input type="date" class="form-control" id="date" name="date" value="{{ now }}" required>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" id="is_hourly" name="is_hourly">
+                            <label class="form-check-label" for="is_hourly">
+                                Почасовая работа
+                            </label>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Блок для сдельной работы -->
+                <div id="operation_block">
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="operation_search" class="form-label">Поиск операции</label>
+                            <div class="position-relative">
+                                <input type="text" class="form-control" id="operation_search" 
+                                       placeholder="Начните вводить название операции..." autocomplete="off">
+                                <div id="operation_results" class="list-group position-absolute w-100" 
+                                     style="max-height: 250px; overflow-y: auto; display: none; z-index: 1000; background: white; border: 1px solid #ddd; border-radius: 4px; box-shadow: 0 4px 8px rgba(0,0,0,0.1);">
+                                </div>
+                            </div>
+                            <small class="text-muted">Введите минимум 2 символа для поиска</small>
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="operation_id" class="form-label">Выбранная операция</label>
+                            <select class="form-select" id="operation_id" name="operation_id" size="5">
+                                <option value="">-- Выберите операцию --</option>
+                                {% for op in operations %}
+                                <option value="{{ op.id }}" data-cost="{{ op.cost }}">{{ op.name }} ({{ op.cost }} ₽)</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="quantity" class="form-label">Количество</label>
+                            <input type="number" step="0.01" class="form-control" id="quantity" name="quantity" value="1">
+                        </div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6 offset-md-6 mb-3">
+                            <label for="amount" class="form-label">Сумма</label>
+                            <input type="text" class="form-control" id="amount" readonly>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Блок для почасовой работы -->
+                <div id="hourly_block" style="display: none;">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="hours" class="form-label">Часы</label>
+                            <input type="number" step="0.5" class="form-control" id="hours" name="hours" value="1">
+                        </div>
+                        
+                        <div class="col-md-6 mb-3">
+                            <label for="hourly_amount" class="form-label">Сумма</label>
+                            <input type="text" class="form-control" id="hourly_amount" readonly>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Сохранить
+                    </button>
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">
+                        <i class="bi bi-x-circle"></i> Отмена
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Данные операций из шаблона
+const operations = [
+    {% for op in operations %}
+    {id: {{ op.id }}, name: "{{ op.name|replace('"', '\\"')|safe }}", cost: {{ op.cost }}},
+    {% endfor %}
+];
+
+// Данные сотрудников для почасовой ставки
+const employees = [
+    {% for emp in employees %}
+    {id: {{ emp.id }}, name: "{{ emp.name|replace('"', '\\"')|safe }}", rate: {{ emp.hourly_rate or 0 }}},
+    {% endfor %}
+];
+
+// Элементы формы
+const searchInput = document.getElementById('operation_search');
+const resultsDiv = document.getElementById('operation_results');
+const operationSelect = document.getElementById('operation_id');
+const quantityInput = document.getElementById('quantity');
+const amountInput = document.getElementById('amount');
+const isHourlyCheckbox = document.getElementById('is_hourly');
+const operationBlock = document.getElementById('operation_block');
+const hourlyBlock = document.getElementById('hourly_block');
+const hoursInput = document.getElementById('hours');
+const hourlyAmountInput = document.getElementById('hourly_amount');
+const employeeSelect = document.getElementById('employee_id');
+
+// ===== ПОИСК ОПЕРАЦИЙ =====
+searchInput.addEventListener('input', function(e) {
+    const searchText = e.target.value.toLowerCase().trim();
+    
+    if (searchText.length < 2) {
+        resultsDiv.style.display = 'none';
+        return;
+    }
+    
+    // Фильтруем операции
+    const filtered = operations.filter(op => 
+        op.name.toLowerCase().includes(searchText)
+    ).slice(0, 15); // Показываем максимум 15 результатов
+    
+    if (filtered.length === 0) {
+        resultsDiv.innerHTML = '<div class="list-group-item text-muted">Ничего не найдено</div>';
+        resultsDiv.style.display = 'block';
+        return;
+    }
+    
+    // Показываем результаты
+    resultsDiv.innerHTML = filtered.map(op => 
+        `<a href="#" class="list-group-item list-group-item-action" data-id="${op.id}" data-cost="${op.cost}">
+            ${op.name} <span class="badge bg-primary float-end">${op.cost} ₽</span>
+        </a>`
+    ).join('');
+    resultsDiv.style.display = 'block';
+});
+
+// Выбор операции из результатов поиска
+resultsDiv.addEventListener('click', function(e) {
+    e.preventDefault();
+    const link = e.target.closest('a');
+    if (!link) return;
+    
+    const opId = link.dataset.id;
+    const opName = link.textContent.split('<')[0].trim();
+    const selectedOp = operations.find(op => op.id == opId);
+    
+    if (selectedOp) {
+        // Устанавливаем выбранную операцию в select
+        operationSelect.value = opId;
+        
+        // Обновляем поле поиска
+        searchInput.value = selectedOp.name;
+        
+        // Прячем результаты
+        resultsDiv.style.display = 'none';
+        
+        // Обновляем сумму
+        calculateAmount();
+        
+        // Подсвечиваем выбранный пункт в select
+        Array.from(operationSelect.options).forEach(opt => {
+            if (opt.value == opId) {
+                opt.selected = true;
+            }
+        });
+    }
+});
+
+// ===== ПЕРЕКЛЮЧЕНИЕ МЕЖДУ СДЕЛЬНОЙ И ПОЧАСОВОЙ =====
+isHourlyCheckbox.addEventListener('change', function() {
+    if (this.checked) {
+        operationBlock.style.display = 'none';
+        hourlyBlock.style.display = 'block';
+        calculateHourlyAmount();
+    } else {
+        operationBlock.style.display = 'block';
+        hourlyBlock.style.display = 'none';
+        calculateAmount();
+    }
+});
+
+// ===== РАСЧЁТ СУММЫ ДЛЯ СДЕЛЬНОЙ РАБОТЫ =====
+quantityInput.addEventListener('input', calculateAmount);
+operationSelect.addEventListener('change', calculateAmount);
+
+function calculateAmount() {
+    const operationId = operationSelect.value;
+    const quantity = parseFloat(quantityInput.value) || 0;
+    
+    if (operationId && quantity > 0) {
+        const selectedOp = operations.find(op => op.id == operationId);
+        if (selectedOp) {
+            const amount = quantity * selectedOp.cost;
+            amountInput.value = amount.toFixed(2) + ' ₽';
+        } else {
+            amountInput.value = '';
+        }
+    } else {
+        amountInput.value = '';
+    }
+}
+
+// ===== РАСЧЁТ СУММЫ ДЛЯ ПОЧАСОВОЙ РАБОТЫ =====
+hoursInput.addEventListener('input', calculateHourlyAmount);
+employeeSelect.addEventListener('change', calculateHourlyAmount);
+
+function calculateHourlyAmount() {
+    const hours = parseFloat(hoursInput.value) || 0;
+    const employeeId = employeeSelect.value;
+    
+    if (employeeId && hours > 0) {
+        const selectedEmp = employees.find(emp => emp.id == employeeId);
+        if (selectedEmp && selectedEmp.rate > 0) {
+            const amount = hours * selectedEmp.rate;
+            hourlyAmountInput.value = amount.toFixed(2) + ' ₽';
+        } else {
+            hourlyAmountInput.value = 'Нет ставки';
+        }
+    } else {
+        hourlyAmountInput.value = '';
+    }
+}
+
+// ===== ОТПРАВКА ФОРМЫ =====
+document.getElementById('workForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    
+    const employeeId = employeeSelect.value;
+    const date = document.getElementById('date').value;
+    const isHourly = isHourlyCheckbox.checked;
+    
+    if (!employeeId) {
+        alert('Выберите сотрудника');
+        return;
+    }
+    
+    if (!date) {
+        alert('Выберите дату');
+        return;
+    }
+    
+    // Собираем данные
+    const formData = new FormData();
+    formData.append('employee_id', employeeId);
+    formData.append('date', date);
+    formData.append('is_hourly', isHourly);
+    
+    if (isHourly) {
+        const hours = parseFloat(hoursInput.value) || 0;
+        if (hours <= 0) {
+            alert('Введите количество часов');
+            return;
+        }
+        formData.append('quantity', hours);
+    } else {
+        const operationId = operationSelect.value;
+        const quantity = parseFloat(quantityInput.value) || 0;
+        
+        if (!operationId) {
+            alert('Выберите операцию');
+            return;
+        }
+        
+        if (quantity <= 0) {
+            alert('Введите количество');
+            return;
+        }
+        
+        formData.append('operation_id', operationId);
+        formData.append('quantity', quantity);
+    }
+    
+    // Отправляем
+    fetch('/api/work/save', {
+        method: 'POST',
+        body: formData
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            alert('✅ Работа сохранена!');
+            window.location.reload();
+        } else {
+            alert('❌ Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    })
+    .catch(error => {
+        alert('❌ Ошибка соединения');
+        console.error(error);
+    });
+});
+
+// ===== ВСПОМОГАТЕЛЬНЫЕ ФУНКЦИИ =====
+// Скрывать результаты при клике вне поля
+document.addEventListener('click', function(e) {
+    if (!searchInput.contains(e.target) && !resultsDiv.contains(e.target)) {
+        resultsDiv.style.display = 'none';
+    }
+});
+
+// Инициализация при загрузке
+window.addEventListener('load', function() {
+    // Если выбран сотрудник, обновляем почасовую ставку
+    if (employeeSelect.value) {
+        calculateHourlyAmount();
+    }
+    
+    // Если выбрана операция, обновляем сумму
+    if (operationSelect.value) {
+        calculateAmount();
+    }
+});
+</script>
+
+<style>
+#operation_results .list-group-item {
+    cursor: pointer;
+    padding: 8px 12px;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+}
+#operation_results .list-group-item:hover {
+    background-color: #f0f7ff;
+    border-left-color: #0d6efd;
+}
+#operation_results .list-group-item .badge {
+    font-size: 0.85em;
+}
+.employee-card {
+    transition: all 0.3s;
+    border: 1px solid #dee2e6;
+}
+.employee-card:hover {
+    box-shadow: 0 0 15px rgba(0,0,0,0.1);
+}
+</style>
+{% endblock %}

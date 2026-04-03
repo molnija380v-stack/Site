@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+
+{% block title %}История выплат{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-clock-history"></i> История выплат по периодам</h1>
+        <a href="{{ url_for('payments_list') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-cash"></i> Все выплаты
+        </a>
+    </div>
+    
+    {% if history %}
+    <div class="row">
+        {% for period in history %}
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="bi bi-calendar-month"></i> {{ period.period }}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <small class="text-muted">Сотрудников:</small>
+                            <h4>{{ period.employees_count }}</h4>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Выплачено всего:</small>
+                            <h4 class="text-success">{{ "%.2f"|format(period.total) }} ₽</h4>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <small class="text-muted">Последние выплаты:</small>
+                        <ul class="list-group list-group-flush">
+                            {% for payment in period.payments[:3] %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                                <div>
+                                    <strong>{{ payment.employee_name }}</strong>
+                                    <br>
+                                    <small>{{ payment.date.strftime('%d.%m.%Y') }}</small>
+                                </div>
+                                <span class="badge bg-success rounded-pill">{{ "%.2f"|format(payment.amount) }} ₽</span>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                    
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('payments_period_detail', period_key=period.period) }}" 
+                           class="btn btn-outline-primary">
+                            <i class="bi bi-eye"></i> Подробнее за период
+                        </a>
+                    </div>
+                </div>
+                <div class="card-footer text-muted">
+                    <small>Всего выплат: {{ period.payments|length }}</small>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> Пока нет выплат
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

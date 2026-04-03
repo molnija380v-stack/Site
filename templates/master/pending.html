@@ -1,0 +1,159 @@
+{% extends "base.html" %}
+
+{% block title %}Операции на подтверждение{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-check2-circle"></i> Операции на подтверждение</h1>
+        <div>
+            {% if notifications > 0 %}
+            <span class="badge bg-danger rounded-pill fs-6">{{ notifications }} новых</span>
+            {% endif %}
+            <a href="{{ url_for('master_dashboard') }}" class="btn btn-outline-secondary ms-2">
+                <i class="bi bi-arrow-left"></i> Назад
+            </a>
+        </div>
+    </div>
+    
+    {% if operations %}
+    <div class="row">
+        {% for op in operations %}
+        <div class="col-md-6 mb-3">
+            <div class="card pending-card" id="op-{{ op.id }}">
+                <div class="card-header bg-warning">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            {{ op.employee_name }}
+                        </h5>
+                        <small class="text-muted">{{ op.created_at.strftime('%d.%m.%Y %H:%M') }}</small>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Дата работы:</strong> {{ op.date.strftime('%d.%m.%Y') }}</p>
+                            <p><strong>Тип:</strong> 
+                                {% if op.type == 'Почасовая' %}
+                                    <span class="badge bg-info">⏰ Почасовая</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">⚙️ Сдельная</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Описание:</strong> {{ op.description }}</p>
+                            <p><strong>Сумма:</strong> <span class="text-success">{{ "%.2f"|format(op.amount) }} ₽</span></p>
+                        </div>
+                    </div>
+                    
+                    <hr>
+                    
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="mb-2">
+                                <label for="reject-reason-{{ op.id }}" class="form-label">Причина отклонения:</label>
+                                <input type="text" class="form-control form-control-sm" 
+                                       id="reject-reason-{{ op.id }}" 
+                                       placeholder="Укажите причину, если отклоняете">
+                            </div>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end justify-content-end">
+                            <button class="btn btn-success me-2" onclick="approveOperation({{ op.id }})">
+                                <i class="bi bi-check-lg"></i> Подтвердить
+                            </button>
+                            <button class="btn btn-danger" onclick="rejectOperation({{ op.id }})">
+                                <i class="bi bi-x-lg"></i> Отклонить
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-success">
+        <i class="bi bi-check-circle"></i> Нет операций на подтверждение
+    </div>
+    {% endif %}
+</div>
+
+<script>
+function approveOperation(opId) {
+    if (!confirm('Подтвердить операцию?')) return;
+    
+    fetch(`/api/operation/${opId}/approve`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            // Удаляем карточку
+            document.getElementById(`op-${opId}`).remove();
+            alert('✅ Операция подтверждена');
+            
+            // Если больше нет операций, показываем сообщение
+            if (document.querySelectorAll('.pending-card').length === 0) {
+                location.reload();
+            }
+        } else {
+            alert('❌ Ошибка: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('❌ Ошибка соединения');
+    });
+}
+
+function rejectOperation(opId) {
+    const reason = document.getElementById(`reject-reason-${opId}`).value;
+    
+    if (!reason) {
+        alert('Укажите причину отклонения');
+        return;
+    }
+    
+    if (!confirm('Отклонить операцию?')) return;
+    
+    fetch(`/api/operation/${opId}/reject`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ reason: reason })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById(`op-${opId}`).remove();
+            alert('❌ Операция отклонена');
+            
+            if (document.querySelectorAll('.pending-card').length === 0) {
+                location.reload();
+            }
+        } else {
+            alert('❌ Ошибка: ' + data.error);
+        }
+    })
+    .catch(error => {
+        alert('❌ Ошибка соединения');
+    });
+}
+</script>
+
+<style>
+.pending-card {
+    border: 2px solid #ffc107;
+    transition: all 0.3s;
+}
+.pending-card:hover {
+    box-shadow: 0 0 20px rgba(255,193,7,0.3);
+    transform: translateY(-2px);
+}
+</style>
+{% endblock %}

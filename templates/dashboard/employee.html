@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Личный кабинет сотрудника{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Приветствие -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h1 class="display-4">
+                        <i class="bi bi-person-circle"></i> Здравствуйте, {{ employee.name }}!
+                    </h1>
+                    <p class="lead">Ваш личный кабинет. Здесь вы можете видеть свой баланс и историю операций.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Карточки с балансом -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-wallet2"></i> Текущий баланс
+                    </h5>
+                    <p class="card-text display-6">{{ "%.2f"|format(balance.balance) }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-info">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-graph-up"></i> Заработано всего
+                    </h5>
+                    <p class="card-text display-6">{{ "%.2f"|format(balance.earned) }} ₽</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <i class="bi bi-cash"></i> Выплачено
+                    </h5>
+                    <p class="card-text display-6">{{ "%.2f"|format(balance.paid) }} ₽</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Детализация баланса (премии/штрафы) -->
+    {% if balance.bonus_total is defined and (balance.bonus_total > 0 or balance.penalty_total > 0) %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="bi bi-gift"></i> Премии и штрафы</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-6">
+                            <div class="text-center">
+                                <small class="text-muted">Премии</small>
+                                <h3 class="text-success">{{ "%.2f"|format(balance.bonus_total) }} ₽</h3>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-center">
+                                <small class="text-muted">Штрафы</small>
+                                <h3 class="text-danger">{{ "%.2f"|format(balance.penalty_total) }} ₽</h3>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    
+    <!-- Быстрые действия -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-lightning"></i> Быстрые действия</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <a href="{{ url_for('work_enter_employee') }}" class="btn btn-success w-100">
+                                <i class="bi bi-pencil"></i> Внести работу
+                            </a>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <a href="{{ url_for('calendar_view') }}" class="btn btn-info w-100">
+                                <i class="bi bi-calendar"></i> Мой календарь
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Последние операции -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Последние операции</h5>
+                </div>
+                <div class="card-body">
+                    {% if operations %}
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Дата</th>
+                                    <th>Тип</th>
+                                    <th>Описание</th>
+                                    <th>Количество</th>
+                                    <th class="text-end">Сумма</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for op in operations %}
+                                <tr>
+                                    <td>{{ op.work_date.strftime('%d.%m.%Y') }}</td>
+                                    <td>
+                                        {% if op.is_hourly %}
+                                            <span class="badge bg-info">⏰ Почасовая</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">⚙️ Сдельная</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if op.is_hourly %}
+                                            Почасовая работа
+                                        {% else %}
+                                            {% set operation = op.operation %}
+                                            {{ operation.name if operation else 'Неизвестно' }}
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if op.is_hourly %}
+                                            {{ op.hourly_hours }} ч
+                                        {% else %}
+                                            {{ op.quantity }} шт
+                                        {% endif %}
+                                    </td>
+                                    <td class="text-end">
+                                        <strong>{{ "%.2f"|format(op.amount) }} ₽</strong>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> У вас пока нет операций.
+                        <a href="{{ url_for('work_enter_employee') }}" class="alert-link">Внести первую работу</a>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

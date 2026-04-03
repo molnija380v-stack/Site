@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}{{ employee.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-person-circle"></i> {{ employee.name }}</h1>
+    <a href="{{ url_for('employees_list') }}" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> К списку
+    </a>
+</div>
+
+<div class="row">
+    <!-- Информация о сотруднике -->
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="bi bi-info-circle"></i> Информация</h5>
+            </div>
+            <div class="card-body">
+                <table class="table table-sm">
+                    <tr>
+                        <th>ID:</th>
+                        <td>{{ employee.id }}</td>
+                    </tr>
+                    <tr>
+                        <th>Должность:</th>
+                        <td>{{ employee.position or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Почасовая ставка:</th>
+                        <td>{{ "%.2f"|format(employee.hourly_rate or 0) }} ₽/ч</td>
+                    </tr>
+                    <tr>
+                        <th>Telegram ID:</th>
+                        <td>{{ employee.telegram_id or '-' }}</td>
+                    </tr>
+                    <tr>
+                        <th>Телефон:</th>
+                        <td>{{ employee.phone or '-' }}</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+        
+        <!-- Баланс -->
+        <div class="card mt-3">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="bi bi-wallet2"></i> Баланс</h5>
+            </div>
+            <div class="card-body">
+                <h2 class="text-center mb-3">{{ "%.2f"|format(balance.balance) }} ₽</h2>
+                <div class="row text-center">
+                    <div class="col-6">
+                        <div class="border-end">
+                            <small class="text-muted">Заработано</small>
+                            <h5 class="text-success">{{ "%.2f"|format(balance.earned) }} ₽</h5>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <small class="text-muted">Выплачено</small>
+                        <h5 class="text-danger">{{ "%.2f"|format(balance.paid) }} ₽</h5>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+   
+    <!-- После блока с балансом -->
+    {% if balance.bonus_total > 0 or balance.penalty_total > 0 %}
+    <div class="card mt-3">
+        <div class="card-header bg-info text-white">
+            <h5 class="mb-0"><i class="bi bi-gift"></i> Премии и штрафы</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-6">
+                    <small class="text-muted">Премии</small>
+                    <h5 class="text-success">{{ "%.2f"|format(balance.bonus_total) }} ₽</h5>
+                </div>
+                <div class="col-6">
+                    <small class="text-muted">Штрафы</small>
+                    <h5 class="text-danger">{{ "%.2f"|format(balance.penalty_total) }} ₽</h5>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+   <!-- История операций -->
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history"></i> История операций</h5>
+            </div>
+            <div class="card-body">
+                {% if operations %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Тип</th>
+                                <th>Операция</th>
+                                <th>Количество</th>
+                                <th class="text-end">Сумма</th>
+                                <th class="text-center">Действия</th>  <!-- ← ДОБАВЛЯЕМ КОЛОНКУ -->
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for op in operations %}
+                            <tr>
+                                <td>{{ op.work_date.strftime('%d.%m.%Y') }}</td>
+                                <td>
+                                    {% if op.is_hourly %}
+                                        <span class="badge bg-info">⏰ Почасовая</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">⚙️ Сдельная</span>
+                                    {% endif %}
+                                </td>
+                                <td>{{ op.operation_name }}</td>
+                                <td>
+                                    {% if op.is_hourly %}
+                                        {{ op.hourly_hours }} ч
+                                    {% else %}
+                                        {{ op.quantity }} шт
+                                    {% endif %}
+                                </td>
+                                <td class="text-end"><strong>{{ "%.2f"|format(op.amount) }} ₽</strong></td>
+                                <td class="text-center">  <!-- ← КНОПКИ ДЕЙСТВИЙ -->
+                                    <a href="{{ url_for('work_edit', operation_id=op.id) }}" 
+                                    class="btn btn-sm btn-warning" 
+                                    title="Редактировать">
+                                        <i class="bi bi-pencil"></i>
+                                    </a>
+                                    <button type="button" 
+                                            class="btn btn-sm btn-danger" 
+                                            onclick="deleteOperation({{ op.id }})"
+                                            title="Удалить">
+                                        <i class="bi bi-trash"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="bi bi-info-circle"></i> У сотрудника пока нет операций
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+function deleteOperation(operationId) {
+    if (confirm('Вы уверены, что хотите удалить эту операцию?')) {
+        fetch(`/work/delete/${operationId}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+        .then(response => {
+            if (response.redirected) {
+                window.location.href = response.url;
+            } else {
+                location.reload();
+            }
+        })
+        .catch(error => {
+            alert('Ошибка при удалении');
+            console.error(error);
+        });
+    }
+}
+</script>
+{% endblock %}

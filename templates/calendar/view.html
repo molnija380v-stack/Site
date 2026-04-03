@@ -1,0 +1,250 @@
+{% extends "base.html" %}
+
+{% block title %}Календарь{% endblock %}
+
+{% block extra_css %}
+<style>
+    .calendar-day {
+        cursor: pointer;
+        height: 70px;
+        vertical-align: middle;
+        transition: all 0.2s;
+    }
+    .calendar-day:hover {
+        background-color: #e9ecef !important;
+        transform: scale(1.02);
+    }
+    .calendar-day.table-success {
+        background-color: #d4edda !important;
+        font-weight: bold;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1><i class="bi bi-calendar"></i> Календарь</h1>
+</div>
+
+<div class="row">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <div class="d-flex justify-content-between align-items-center">
+                    <button class="btn btn-light btn-sm" onclick="changeMonth(-1)">← Пред.</button>
+                    <h4 class="mb-0" id="monthDisplay">{{ month_names[month-1] }} {{ year }}</h4>
+                    <button class="btn btn-light btn-sm" onclick="changeMonth(1)">След. →</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <table class="table table-bordered text-center">
+                    <thead>
+                        <tr>
+                            <th>Пн</th>
+                            <th>Вт</th>
+                            <th>Ср</th>
+                            <th>Чт</th>
+                            <th>Пт</th>
+                            <th>Сб</th>
+                            <th>Вс</th>
+                        </tr>
+                    </thead>
+                    <tbody id="calendarBody">
+                        <tr>
+                            <td colspan="7" class="text-center">Загрузка...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0">Детали дня</h5>
+            </div>
+            <div class="card-body" id="dayDetails">
+                <p class="text-muted">Выберите дату в календаре</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Получаем значения из шаблона
+    let currentYear = {{ year }};
+    let currentMonth = {{ month }};
+    const monthNames = {{ month_names|tojson }};
+    
+    // Загружаем календарь при открытии страницы
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCalendar();
+    });
+    
+    // Функция смены месяца
+    function changeMonth(delta) {
+        currentMonth = currentMonth + delta;
+        if (currentMonth < 1) {
+            currentMonth = 12;
+            currentYear = currentYear - 1;
+        } else if (currentMonth > 12) {
+            currentMonth = 1;
+            currentYear = currentYear + 1;
+        }
+        
+        // Обновляем название месяца
+        document.getElementById('monthDisplay').textContent = monthNames[currentMonth-1] + ' ' + currentYear;
+        
+        // Загружаем данные за новый месяц
+        loadCalendar();
+    }
+    
+    // Загрузка данных с сервера
+    function loadCalendar() {
+        fetch('/api/calendar/' + currentYear + '/' + currentMonth)
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                if (data.success) {
+                    renderCalendar(data.days);
+                } else {
+                    console.error('Ошибка загрузки данных');
+                }
+            })
+            .catch(function(error) {
+                console.error('Ошибка:', error);
+            });
+    }
+    
+    // Отрисовка календаря
+    function renderCalendar(daysData) {
+        // Первый день месяца
+        const firstDay = new Date(currentYear, currentMonth - 1, 1);
+        // Последний день месяца
+        const lastDay = new Date(currentYear, currentMonth, 0);
+        
+        // День недели первого дня (0 - вс, 1 - пн, ... 6 - сб)
+        let firstDayIndex = firstDay.getDay();
+        // Преобразуем в формат: пн=0, вт=1, ... вс=6
+        if (firstDayIndex === 0) {
+            firstDayIndex = 6; // воскресенье становится 6
+        } else {
+            firstDayIndex = firstDayIndex - 1; // пн=0, вт=1, ...
+        }
+        
+        const daysInMonth = lastDay.getDate();
+        let html = '';
+        let day = 1;
+        
+        // Рисуем 6 строк (максимум недель в месяце)
+        for (let i = 0; i < 6; i++) {
+            html += '<tr>';
+            
+            for (let j = 0; j < 7; j++) {
+                if (i === 0 && j < firstDayIndex) {
+                    // Пустые ячейки до начала месяца
+                    html += '<td></td>';
+                } else if (day > daysInMonth) {
+                    // Пустые ячейки после конца месяца
+                    html += '<td></td>';
+                } else {
+                    // Формируем дату в формате ГГГГ-ММ-ДД
+                    const monthStr = currentMonth < 10 ? '0' + currentMonth : '' + currentMonth;
+                    const dayStr = day < 10 ? '0' + day : '' + day;
+                    const dateStr = currentYear + '-' + monthStr + '-' + dayStr;
+                    
+                    // Проверяем, есть ли операции в этот день
+                    let cellClass = 'calendar-day';
+                    let workInfo = '';
+                    
+                    if (daysData && daysData[dateStr]) {
+                        cellClass += ' table-success';
+                        workInfo = '<br><small>' + daysData[dateStr].count + ' оп.</small>';
+                    }
+                    
+                    html += '<td class="' + cellClass + '" onclick="showDayDetails(\'' + dateStr + '\')">' +
+                            '<strong>' + day + '</strong>' + workInfo +
+                            '</td>';
+                    
+                    day++;
+                }
+            }
+            
+            html += '</tr>';
+            
+            // Если отрисовали все дни, выходим
+            if (day > daysInMonth) {
+                break;
+            }
+        }
+        
+        document.getElementById('calendarBody').innerHTML = html;
+    }
+    
+// Показать детали выбранного дня
+function showDayDetails(dateStr) {
+    const detailsDiv = document.getElementById('dayDetails');
+    detailsDiv.innerHTML = '<p class="text-center">Загрузка...</p>';
+    
+    console.log('Загружаем данные за день:', dateStr);
+    
+    fetch('/api/calendar/day/' + dateStr)
+        .then(function(response) {
+            return response.json();
+        })
+        .then(function(data) {
+            console.log('Получены данные:', data);
+            
+            if (data.success) {
+                let html = '<h5 class="text-center">' + formatDate(dateStr) + '</h5>';
+                html += '<h3 class="text-center text-success">' + data.total_amount.toFixed(2) + ' ₽</h3>';
+                html += '<p class="text-center">Сотрудников: ' + data.total_employees + '</p>';
+                html += '<hr>';
+                
+                if (data.employees && data.employees.length > 0) {
+                    for (let i = 0; i < data.employees.length; i++) {
+                        const emp = data.employees[i];
+                        html += '<div class="card mt-2">';
+                        html += '<div class="card-header py-1 bg-light">';
+                        html += '<strong>' + emp.name + '</strong> - ' + emp.total.toFixed(2) + ' ₽';
+                        html += '</div>';
+                        
+                        if (emp.operations && emp.operations.length > 0) {
+                            html += '<div class="card-body py-1">';
+                            for (let j = 0; j < emp.operations.length; j++) {
+                                const op = emp.operations[j];
+                                if (op.type === 'hourly') {
+                                    html += '<div>⏰ ' + op.hours + ' ч = ' + op.amount.toFixed(2) + ' ₽</div>';
+                                } else {
+                                    html += '<div>⚙️ ' + op.name + ' x' + op.quantity + ' = ' + op.amount.toFixed(2) + ' ₽</div>';
+                                }
+                            }
+                            html += '</div>';
+                        }
+                        
+                        html += '</div>';
+                    }
+                } else {
+                    html += '<p class="text-muted text-center">Нет операций за этот день</p>';
+                }
+                
+                detailsDiv.innerHTML = html;
+            } else {
+                detailsDiv.innerHTML = '<p class="text-danger">Ошибка загрузки: ' + (data.error || 'неизвестная ошибка') + '</p>';
+            }
+        })
+        .catch(function(error) {
+            console.error('Ошибка fetch:', error);
+            detailsDiv.innerHTML = '<p class="text-danger">Ошибка соединения: ' + error + '</p>';
+        });
+}
+    
+    // Форматирование даты из ГГГГ-ММ-ДД в ДД.ММ.ГГГГ
+    function formatDate(dateStr) {
+        const parts = dateStr.split('-');
+        return parts[2] + '.' + parts[1] + '.' + parts[0];
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+
+{% block title %}Графики выплат{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1><i class="bi bi-bar-chart"></i> Графики выплат</h1>
+        <a href="{{ url_for('payments_history') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> К истории
+        </a>
+    </div>
+    
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Динамика выплат за последние 12 месяцев</h5>
+        </div>
+        <div class="card-body">
+            <canvas id="paymentsChart" style="width:100%; max-width:800px; height:400px;"></canvas>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+const ctx = document.getElementById('paymentsChart').getContext('2d');
+const chart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+        labels: {{ labels|safe }},
+        datasets: [{
+            label: 'Сумма выплат (₽)',
+            data: {{ values|safe }},
+            backgroundColor: 'rgba(54, 162, 235, 0.5)',
+            borderColor: 'rgba(54, 162, 235, 1)',
+            borderWidth: 1
+        }]
+    },
+    options: {
+        responsive: true,
+        scales: {
+            y: {
+                beginAtZero: true,
+                ticks: {
+                    callback: function(value) {
+                        return value.toLocaleString() + ' ₽';
+                    }
+                }
+            }
+        },
+        plugins: {
+            tooltip: {
+                callbacks: {
+                    label: function(context) {
+                        return context.parsed.y.toLocaleString() + ' ₽';
+                    }
+                }
+            }
+        }
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}Отчёт за период{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>Отчёт за период с {{ start_date }} по {{ end_date }}</h1>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h3 class="text-center">Общая сумма: <span class="text-primary">{{ total_amount|round|int }} ₽</span></h3>
+        </div>
+    </div>
+    
+    {% for day in days %}
+    <div class="card mb-3">
+        <div class="card-header">
+            <h5>{{ day.date }}</h5>
+        </div>
+        <div class="card-body">
+            <table class="table table-sm">
+                <thead>
+                    <tr>
+                        <th>Сотрудник</th>
+                        <th>Работа</th>
+                        <th class="text-end">Сумма</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for op in day.operations %}
+                    <tr>
+                        <td>{{ op.employee }}</td>
+                        <td>{{ op.desc }}</td>
+                        <td class="text-end">{{ op.amount|round|int }} ₽</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="2">Итого за день</th>
+                        <th class="text-end">{{ day.total|round|int }} ₽</th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        Нет операций за выбранный период
+    </div>
+    {% endfor %}
+    
+    <div class="mt-3">
+        <a href="{{ url_for('reports_period') }}" class="btn btn-outline-primary">
+            <i class="bi bi-calendar"></i> Выбрать другой период
+        </a>
+        <a href="{{ url_for('reports_index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> К отчётам
+        </a>
+    </div>
+</div>
+<div class="mt-3 d-flex justify-content-between">
+    <div>
+        <a href="{{ url_for('reports_period') }}" class="btn btn-primary">
+            <i class="bi bi-calendar"></i> Новый период
+        </a>
+        <a href="{{ url_for('reports_index') }}" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> К отчётам
+        </a>
+    </div>
+    <a href="{{ url_for('export_period_report', start_date=start_date, end_date=end_date) }}" class="btn btn-success">
+        <i class="bi bi-file-earmark-excel"></i> Экспорт в Excel
+    </a>
+</div>
+{% endblock %}
